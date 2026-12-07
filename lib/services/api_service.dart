@@ -26,6 +26,7 @@ class ApiException implements Exception {
 /// - random.php              -> satu resep acak (rekomendasi)
 /// - filter.php?c={kategori} -> resep per kategori
 /// - filter.php?a={negara}   -> resep per asal negara
+/// - filter.php?i={bahan}    -> resep berdasarkan bahan utama (baru di UAS)
 /// - list.php?a=list         -> daftar asal negara
 /// - search.php?s={kata}     -> cari resep berdasarkan nama
 /// - lookup.php?i={id}       -> detail satu resep
@@ -58,6 +59,14 @@ class ApiService {
 
   static Future<List<MealSummary>> getMealsByArea(String area) async {
     final json = await _get('filter.php', {'a': area});
+    return _list(json, 'meals').map((m) => MealSummary.fromJson(m)).toList();
+  }
+
+  /// Resep yang memakai satu bahan utama, misalnya `chicken_breast`.
+  /// API memakai garis bawah sebagai pengganti spasi.
+  static Future<List<MealSummary>> getMealsByIngredient(String ingredient) async {
+    final value = ingredient.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
+    final json = await _get('filter.php', {'i': value});
     return _list(json, 'meals').map((m) => MealSummary.fromJson(m)).toList();
   }
 

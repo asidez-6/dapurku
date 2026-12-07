@@ -1,16 +1,25 @@
 name: dapurku
-description: "Dapurku - aplikasi resep masakan dunia dari TheMealDB API (UTS Pemrograman Mobile)."
+description: "Dapurku - aplikasi resep masakan dunia dari TheMealDB API (UAS Pemrograman Mobile)."
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.8.0
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
   http: ^1.2.2
+
+  # --- Baru di UAS ---
+  shared_preferences: ^2.5.0          # simpan favorit dan pengaturan
+  geolocator: ^14.0.0                 # ambil koordinat GPS
+  geocoding: ^4.0.0                   # koordinat -> nama kota dan negara
+  flutter_local_notifications: ^20.1.0 # pengingat masak harian
+  timezone: ^0.10.0                   # zona waktu untuk jadwal notifikasi
+  flutter_timezone: ^5.0.0            # membaca zona waktu HP
+  url_launcher: ^6.3.0                # buka video YouTube
 
 dev_dependencies:
   flutter_test:

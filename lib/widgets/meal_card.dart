@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../models/meal_summary.dart';
+import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import 'net_image.dart';
 
 /// Kartu resep untuk grid: foto di atas, nama resep di bawah.
+/// Sejak UAS, resep yang sudah difavoritkan diberi ikon hati kecil.
 class MealCard extends StatelessWidget {
   final MealSummary meal;
   final VoidCallback onTap;
@@ -13,13 +15,14 @@ class MealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final subtitle = [meal.category, meal.area]
         .whereType<String>()
         .where((t) => t.isNotEmpty)
         .join(' • ');
 
     return Card(
-      color: AppColors.card,
+      color: c.card,
       elevation: 1.5,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -30,9 +33,32 @@ class MealCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: Hero(
-                tag: 'meal-${meal.id}',
-                child: NetImage(url: meal.thumbnail, radius: 0),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'meal-${meal.id}',
+                    child: NetImage(url: meal.thumbnail, radius: 0),
+                  ),
+                  // Ikon hati ikut berubah saat favorit ditambah/dihapus.
+                  ListenableBuilder(
+                    listenable: FavoritesService.instance,
+                    builder: (context, _) {
+                      if (!FavoritesService.instance.isFavorite(meal.id)) {
+                        return const SizedBox.shrink();
+                      }
+                      return const Positioned(
+                        top: 6,
+                        right: 6,
+                        child: CircleAvatar(
+                          radius: 13,
+                          backgroundColor: Colors.white,
+                          child: Icon(Icons.favorite, size: 16, color: Colors.red),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
             Padding(
@@ -44,9 +70,9 @@ class MealCard extends StatelessWidget {
                     meal.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textMain,
+                      color: c.textMain,
                       height: 1.2,
                     ),
                   ),
@@ -56,7 +82,7 @@ class MealCard extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                      style: TextStyle(fontSize: 12, color: c.textMuted),
                     ),
                   ],
                 ],

@@ -48,5 +48,55 @@ class AreaInfo {
     'Vietnamese': AreaInfo('Vietnam', '🇻🇳'),
   };
 
+  /// Kode negara ISO (hasil reverse geocoding) -> nilai `strArea` TheMealDB.
+  /// Dipakai untuk fitur "Masakan di Sekitarmu" (UAS).
+  static const Map<String, String> _byCountryCode = {
+    'DZ': 'Algerian',
+    'US': 'American',
+    'AR': 'Argentinian',
+    'AU': 'Australian',
+    'GB': 'British',
+    'CA': 'Canadian',
+    'CN': 'Chinese',
+    'HR': 'Croatian',
+    'NL': 'Dutch',
+    'EG': 'Egyptian',
+    'PH': 'Filipino',
+    'FR': 'French',
+    'GR': 'Greek',
+    'IN': 'Indian',
+    'ID': 'Indonesian',
+    'IE': 'Irish',
+    'IT': 'Italian',
+    'JM': 'Jamaican',
+    'JP': 'Japanese',
+    'KE': 'Kenyan',
+    'MY': 'Malaysian',
+    'MX': 'Mexican',
+    'MA': 'Moroccan',
+    'NO': 'Norwegian',
+    'PL': 'Polish',
+    'PT': 'Portuguese',
+    'RU': 'Russian',
+    'SA': 'Saudi Arabian',
+    'SK': 'Slovakian',
+    'ES': 'Spanish',
+    'SY': 'Syrian',
+    'TH': 'Thai',
+    'TN': 'Tunisian',
+    'TR': 'Turkish',
+    'UA': 'Ukrainian',
+    'UY': 'Uruguayan',
+    'VE': 'Venezulan',
+    'VN': 'Vietnamese',
+  };
+
+  /// Mengembalikan null kalau negara itu belum ada di TheMealDB.
+  static String? areaFromCountryCode(String? code) =>
+      code == null ? null : _byCountryCode[code.toUpperCase()];
+
+  /// Daftar area yang bisa dipilih manual di halaman Pengaturan.
+  static List<String> get knownAreas => _known.keys.toList()..sort();
+
   static AreaInfo of(String area) => _known[area] ?? AreaInfo(area, '🌍');
 }

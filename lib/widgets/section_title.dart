@@ -19,6 +19,7 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
       child: Row(
@@ -26,15 +27,16 @@ class SectionTitle extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
+                color: c.textMain,
               ),
             ),
           ),
           if (onAction != null)
             TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: c.highlight),
               onPressed: onAction,
               icon: Icon(actionIcon ?? Icons.chevron_right, size: 18),
               label: Text(actionLabel ?? 'Lihat'),

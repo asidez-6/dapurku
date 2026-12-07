@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import 'about_page.dart';
 import 'area_page.dart';
+import 'favorites_page.dart';
 import 'home_page.dart';
+import 'settings_page.dart';
 
-/// Halaman induk berisi BottomNavigationBar dengan tiga tab.
+/// Halaman induk berisi NavigationBar dengan empat tab.
+/// UTS: Beranda, Negara, Tentang.
+/// UAS: Beranda, Negara, Favorit, Pengaturan (Tentang pindah ke Pengaturan).
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
 
@@ -23,33 +26,40 @@ class _MainPageState extends State<MainPage> {
   final List<Widget> _tabs = const [
     HomePage(),
     AreaPage(),
-    AboutPage(),
+    FavoritesPage(),
+    SettingsPage(),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Scaffold(
       body: IndexedStack(index: _currentIndex, children: _tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) => setState(() => _currentIndex = index),
-        backgroundColor: Colors.white,
-        indicatorColor: AppColors.chip,
-        destinations: const [
+        backgroundColor: c.card,
+        indicatorColor: c.chip,
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: AppColors.primary),
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home, color: c.highlight),
             label: 'Beranda',
           ),
           NavigationDestination(
-            icon: Icon(Icons.public_outlined),
-            selectedIcon: Icon(Icons.public, color: AppColors.primary),
+            icon: const Icon(Icons.public_outlined),
+            selectedIcon: Icon(Icons.public, color: c.highlight),
             label: 'Negara',
           ),
           NavigationDestination(
-            icon: Icon(Icons.info_outline),
-            selectedIcon: Icon(Icons.info, color: AppColors.primary),
-            label: 'Tentang',
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: Icon(Icons.favorite, color: c.highlight),
+            label: 'Favorit',
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings, color: c.highlight),
+            label: 'Pengaturan',
           ),
         ],
       ),

@@ -10,18 +10,19 @@ class LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const CircularProgressIndicator(color: AppColors.primary),
+            CircularProgressIndicator(color: c.highlight),
             const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: c.textMuted),
             ),
           ],
         ),
@@ -40,32 +41,33 @@ class ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 64, color: AppColors.textMuted),
+            Icon(Icons.cloud_off_rounded, size: 64, color: c.textMuted),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Gagal memuat data',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textMain,
+                color: c.textMain,
               ),
             ),
             const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: c.textMuted),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
+                backgroundColor: c.primary,
                 foregroundColor: Colors.white,
               ),
               onPressed: onRetry,
@@ -80,26 +82,40 @@ class ErrorView extends StatelessWidget {
 }
 
 /// Data berhasil diambil tetapi kosong, misalnya pencarian tanpa hasil.
+/// [icon] dan [action] opsional (UAS), dipakai misalnya pada halaman
+/// Favorit yang masih kosong.
 class EmptyView extends StatelessWidget {
   final String message;
+  final IconData icon;
+  final Widget? action;
 
-  const EmptyView({super.key, required this.message});
+  const EmptyView({
+    super.key,
+    required this.message,
+    this.icon = Icons.no_meals_rounded,
+    this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.no_meals_rounded, size: 56, color: AppColors.textMuted),
+            Icon(icon, size: 56, color: c.textMuted),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: c.textMuted),
             ),
+            if (action != null) ...[
+              const SizedBox(height: 12),
+              action!,
+            ],
           ],
         ),
       ),

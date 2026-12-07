@@ -1,4 +1,4 @@
-/// Data ringkas satu resep. Dipakai untuk daftar resep.
+/// Data ringkas satu resep. Dipakai untuk daftar resep dan daftar favorit.
 ///
 /// Endpoint `filter.php` hanya mengirim tiga atribut:
 /// { "strMeal": "Baked salmon with fennel & tomatoes",
@@ -31,4 +31,15 @@ class MealSummary {
       area: json['strArea']?.toString(),
     );
   }
+
+  /// BARU (UAS): mengubah resep menjadi Map supaya bisa disimpan sebagai
+  /// teks JSON di shared_preferences (daftar Favorit). Nama kunci sengaja
+  /// sama dengan API, jadi hasilnya bisa dibaca lagi lewat [fromJson].
+  Map<String, dynamic> toJson() => {
+        'idMeal': id,
+        'strMeal': name,
+        'strMealThumb': thumbnail,
+        'strCategory': category,
+        'strArea': area,
+      };
 }

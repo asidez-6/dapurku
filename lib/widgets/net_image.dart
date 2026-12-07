@@ -25,10 +25,11 @@ class NetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: url.isEmpty
-          ? _placeholder(Icon(fallbackIcon, color: AppColors.textMuted))
+          ? _placeholder(c, Icon(fallbackIcon, color: c.textMuted))
           : Image.network(
               url,
               width: width,
@@ -37,6 +38,7 @@ class NetImage extends StatelessWidget {
               loadingBuilder: (context, child, progress) {
                 if (progress == null) return child;
                 return _placeholder(
+                  c,
                   const SizedBox(
                     width: 20,
                     height: 20,
@@ -45,16 +47,16 @@ class NetImage extends StatelessWidget {
                 );
               },
               errorBuilder: (context, error, stackTrace) =>
-                  _placeholder(Icon(fallbackIcon, color: AppColors.textMuted)),
+                  _placeholder(c, Icon(fallbackIcon, color: c.textMuted)),
             ),
     );
   }
 
-  Widget _placeholder(Widget child) {
+  Widget _placeholder(AppColors c, Widget child) {
     return Container(
       width: width,
       height: height,
-      color: AppColors.placeholder,
+      color: c.placeholder,
       alignment: Alignment.center,
       child: child,
     );

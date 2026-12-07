@@ -9,7 +9,7 @@ import '../widgets/meal_card.dart';
 import '../widgets/state_views.dart';
 import 'meal_detail_page.dart';
 
-enum MealListType { category, area, search }
+enum MealListType { category, area, search, ingredient }
 
 /// Data yang dikirim ke halaman daftar resep lewat Navigator (arguments).
 class MealListArgs {
@@ -35,6 +35,10 @@ class MealListArgs {
 
   factory MealListArgs.search(String keyword) =>
       MealListArgs._(MealListType.search, keyword, 'Hasil "$keyword"');
+
+  /// BARU (UAS): resep yang memakai bahan tertentu (filter.php?i=).
+  factory MealListArgs.ingredient(String ingredient) => MealListArgs._(
+      MealListType.ingredient, ingredient, 'Bahan "$ingredient"');
 }
 
 /// Halaman daftar resep berdasarkan kategori, asal negara, atau pencarian.
@@ -69,6 +73,7 @@ class _MealListPageState extends State<MealListPage> {
       MealListType.category => ApiService.getMealsByCategory(args.value),
       MealListType.area => ApiService.getMealsByArea(args.value),
       MealListType.search => ApiService.searchMeals(args.value),
+      MealListType.ingredient => ApiService.getMealsByIngredient(args.value),
     };
   }
 
@@ -98,10 +103,15 @@ class _MealListPageState extends State<MealListPage> {
           final allMeals = snapshot.data ?? [];
           if (allMeals.isEmpty) {
             return EmptyView(
-              message: args.type == MealListType.search
-                  ? 'Resep dengan kata "${args.value}" tidak ditemukan.\n'
-                      'Coba kata lain dalam bahasa Inggris.'
-                  : 'Belum ada resep di sini.',
+              message: switch (args.type) {
+                MealListType.search =>
+                  'Resep dengan kata "${args.value}" tidak ditemukan.\n'
+                      'Coba kata lain dalam bahasa Inggris.',
+                MealListType.ingredient =>
+                  'Tidak ada resep dengan bahan "${args.value}".\n'
+                      'Tulis satu bahan dalam bahasa Inggris, contoh: chicken.',
+                _ => 'Belum ada resep di sini.',
+              },
             );
           }
 
@@ -145,6 +155,7 @@ class _ListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Column(
@@ -157,7 +168,7 @@ class _ListHeader extends StatelessWidget {
               prefixIcon: const Icon(Icons.filter_list),
               isDense: true,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: c.field,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: BorderSide.none,
@@ -167,7 +178,7 @@ class _ListHeader extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             shown == total ? '$total resep' : '$shown dari $total resep',
-            style: const TextStyle(color: AppColors.textMuted),
+            style: TextStyle(color: c.textMuted),
           ),
         ],
       ),

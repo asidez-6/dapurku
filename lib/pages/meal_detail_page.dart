@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/meal.dart';
 import '../models/meal_summary.dart';
 import '../services/api_service.dart';
+import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/area_info.dart';
 import '../widgets/net_image.dart';
@@ -13,6 +15,9 @@ import '../widgets/state_views.dart';
 ///
 /// Nama dan foto resep diterima lewat arguments sehingga langsung tampil.
 /// Data lengkap (bahan, takaran, langkah) diambil dari lookup.php?i={id}.
+///
+/// Perubahan UAS: tombol hati (Favorit) di AppBar dan tombol untuk
+/// membuka video YouTube langsung di aplikasi YouTube/browser.
 class MealDetailPage extends StatefulWidget {
   const MealDetailPage({super.key});
 
@@ -24,6 +29,7 @@ class MealDetailPage extends StatefulWidget {
 
 class _MealDetailPageState extends State<MealDetailPage> {
   MealSummary? _summary;
+  Meal? _meal; // diisi setelah detail berhasil dimuat
   late Future<Meal> _futureDetail;
 
   @override
@@ -32,16 +38,37 @@ class _MealDetailPageState extends State<MealDetailPage> {
     // Permintaan detail hanya dikirim sekali, saat halaman pertama dibuka.
     if (_summary == null) {
       _summary = ModalRoute.of(context)!.settings.arguments as MealSummary;
-      _futureDetail = ApiService.getMealDetail(_summary!.id);
+      _futureDetail = _fetch();
     }
   }
 
+  Future<Meal> _fetch() async {
+    final meal = await ApiService.getMealDetail(_summary!.id);
+    _meal = meal;
+    return meal;
+  }
+
   void _reload() {
-    setState(() => _futureDetail = ApiService.getMealDetail(_summary!.id));
+    setState(() => _futureDetail = _fetch());
+  }
+
+  /// Menambah/menghapus favorit. Kalau detail sudah dimuat, data yang
+  /// disimpan lebih lengkap (ada kategori dan negara).
+  Future<void> _toggleFavorite() async {
+    final data = _meal?.toSummary() ?? _summary!;
+    final added = await FavoritesService.instance.toggle(data);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(added ? 'Ditambahkan ke Favorit' : 'Dihapus dari Favorit'),
+        duration: const Duration(seconds: 2),
+      ));
   }
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final summary = _summary!;
     final screenWidth = MediaQuery.of(context).size.width;
 
@@ -52,9 +79,26 @@ class _MealDetailPageState extends State<MealDetailPage> {
           SliverAppBar(
             pinned: true,
             expandedHeight: (screenWidth * 0.75).clamp(200.0, 420.0).toDouble(),
-            backgroundColor: AppColors.primary,
+            backgroundColor: c.primary,
             foregroundColor: Colors.white,
             title: Text(summary.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            actions: [
+              // BARU (UAS): tombol favorit, ikonnya mengikuti status tersimpan.
+              ListenableBuilder(
+                listenable: FavoritesService.instance,
+                builder: (context, _) {
+                  final fav = FavoritesService.instance.isFavorite(summary.id);
+                  return IconButton(
+                    tooltip: fav ? 'Hapus dari favorit' : 'Tambah ke favorit',
+                    icon: Icon(
+                      fav ? Icons.favorite : Icons.favorite_border,
+                      color: fav ? Colors.redAccent : Colors.white,
+                    ),
+                    onPressed: _toggleFavorite,
+                  );
+                },
+              ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               background: Hero(
                 tag: 'meal-${summary.id}',
@@ -101,6 +145,7 @@ class _DetailContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     final area = AreaInfo.of(meal.area);
     final steps = meal.steps;
 
@@ -111,10 +156,10 @@ class _DetailContent extends StatelessWidget {
         children: [
           Text(
             meal.name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: AppColors.textMain,
+              color: c.textMain,
             ),
           ),
           const SizedBox(height: 10),
@@ -136,7 +181,7 @@ class _DetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Card(
-            color: AppColors.card,
+            color: c.card,
             elevation: 1.5,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -158,8 +203,8 @@ class _DetailContent extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (steps.isEmpty)
-            const Text('Langkah memasak tidak tersedia.',
-                style: TextStyle(color: AppColors.textMuted))
+            Text('Langkah memasak tidak tersedia.',
+                style: TextStyle(color: c.textMuted))
           else
             for (var i = 0; i < steps.length; i++)
               _StepRow(number: i + 1, text: steps[i]),
@@ -184,16 +229,17 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Row(
       children: [
-        Icon(icon, color: AppColors.primary),
+        Icon(icon, color: c.highlight),
         const SizedBox(width: 8),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: AppColors.textMain,
+            color: c.textMain,
           ),
         ),
       ],
@@ -209,21 +255,19 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.chip,
+        color: c.chip,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.primaryDark),
+          Icon(icon, size: 14, color: c.onChip),
           const SizedBox(width: 4),
-          Text(
-            text,
-            style: const TextStyle(color: AppColors.primaryDark, fontSize: 12),
-          ),
+          Text(text, style: TextStyle(color: c.onChip, fontSize: 12)),
         ],
       ),
     );
@@ -237,6 +281,7 @@ class _IngredientRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
@@ -253,7 +298,7 @@ class _IngredientRow extends StatelessWidget {
           Expanded(
             child: Text(
               ingredient.name,
-              style: const TextStyle(color: AppColors.textMain),
+              style: TextStyle(color: c.textMain),
             ),
           ),
           const SizedBox(width: 8),
@@ -261,8 +306,8 @@ class _IngredientRow extends StatelessWidget {
             child: Text(
               ingredient.measure,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: AppColors.primaryDark,
+              style: TextStyle(
+                color: c.highlight,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -281,6 +326,7 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -288,7 +334,7 @@ class _StepRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 13,
-            backgroundColor: AppColors.primary,
+            backgroundColor: c.primary,
             child: Text(
               '$number',
               style: const TextStyle(color: Colors.white, fontSize: 12),
@@ -299,7 +345,7 @@ class _StepRow extends StatelessWidget {
             child: Text(
               text,
               textAlign: TextAlign.justify,
-              style: const TextStyle(height: 1.5, color: AppColors.textMain),
+              style: TextStyle(height: 1.5, color: c.textMain),
             ),
           ),
         ],
@@ -308,34 +354,95 @@ class _StepRow extends StatelessWidget {
   }
 }
 
-/// Link video YouTube. Tidak memakai package tambahan: link bisa disalin
-/// ke clipboard lalu dibuka di browser/YouTube.
+/// Link video YouTube.
+///
+/// UTS: link hanya bisa disalin ke clipboard.
+/// UAS: ditambah tombol "Tonton" yang membuka video langsung di aplikasi
+/// YouTube (atau browser) memakai package url_launcher.
 class _VideoCard extends StatelessWidget {
   final String url;
 
   const _VideoCard({required this.url});
 
+  Future<void> _open(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    bool opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Video tidak bisa dibuka. Coba salin linknya.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final c = AppColors.of(context);
     return Card(
-      color: AppColors.card,
+      color: c.card,
       elevation: 1.5,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: ListTile(
-        leading: const Icon(Icons.ondemand_video, color: Colors.red),
-        title: const Text('Video tutorial'),
-        subtitle: Text(url, maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: IconButton(
-          tooltip: 'Salin link',
-          icon: const Icon(Icons.copy),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: url));
-            if (!context.mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Link video disalin')),
-            );
-          },
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.ondemand_video, color: Colors.red),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Video tutorial',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold, color: c.textMain)),
+                      Text(
+                        url,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.textMuted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    onPressed: () => _open(context),
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Tonton di YouTube'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    await Clipboard.setData(ClipboardData(text: url));
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('Link video disalin')),
+                    );
+                  },
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Salin'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
