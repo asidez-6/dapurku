@@ -74,7 +74,7 @@ test/
 Prasyarat: Flutter SDK 3.24 atau lebih baru, dan emulator/HP Android yang terhubung ke internet.
 
 ```bash
-git clone https://github.com/<username>/dapurku.git
+git clone https://github.com/asidez-6/dapurku.git
 cd dapurku
 flutter pub get
 flutter run
